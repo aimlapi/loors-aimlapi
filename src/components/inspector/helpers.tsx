@@ -162,7 +162,16 @@ export const TOOL_GROUPS: { titleEn: string; titleEs: string; tools: { id: strin
 
 export const MCP_PRESETS: Record<
   string,
-  { serverName: string; command: string; args: string; envJson: string; allowedTools: string }
+  {
+    serverName: string;
+    command: string;
+    args: string;
+    envJson: string;
+    allowedTools: string;
+    /** Streamable HTTP endpoint; when set it replaces the command. */
+    url?: string;
+    headersJson?: string;
+  }
 > = {
   "Ghidra (GhidraMCP)": {
     serverName: "ghidra",
@@ -206,6 +215,17 @@ export const MCP_PRESETS: Record<
     envJson:
       '{\n  "JIRA_URL": "${JIRA_URL}",\n  "JIRA_USERNAME": "${JIRA_EMAIL}",\n  "JIRA_API_TOKEN": "${JIRA_TOKEN}"\n}',
     allowedTools: "jira_get_issue, jira_add_comment, jira_search",
+  },
+  // Hosted server (Streamable HTTP). Model search and account checks are free;
+  // chat, generation, embeddings and tool runs are billed to the user's AI/ML API account.
+  "AI/ML API": {
+    serverName: "aimlapi",
+    command: "",
+    args: "",
+    envJson: "{}",
+    allowedTools: "",
+    url: "https://mcp.aimlapi.com/mcp",
+    headersJson: '{\n  "Authorization": "Bearer ${AIMLAPI_API_KEY}"\n}',
   },
 };
 

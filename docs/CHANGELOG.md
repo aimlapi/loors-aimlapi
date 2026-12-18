@@ -12,6 +12,7 @@ All notable changes to **Loors** are documented in this file.
 - From the app you can see the runs of what a server publishes and answer its pending approvals.
 - The Inspector lists what earlier steps produced in the last run; pick a value to use it in a condition or a text without writing `{{…}}`.
 - Add and authorize the accounts of a server from the app.
+- New built-in API provider: AI/ML API (off until you add a key; `AIMLAPI_API_KEY` is detected), listing its chat models only. The MCP node gains an AI/ML API quick preset for its hosted server.
 - Compare two published versions of a workflow from the app.
 - `notify` can post to Microsoft Teams.
 - New step "Excel Rows": add rows to an existing workbook, or update them by a key column.

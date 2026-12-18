@@ -76,6 +76,8 @@ Servers run locally (`command`, `args`, `envJson`) or remotely (`url`). Remote s
 
 Redirects are never followed; server-initiated requests (sampling, roots) are ignored; Isolated Workflow mode disables MCP. Configure globally in **Settings → MCP** or `mcp_servers.json`, or per workflow with an `mcp_server` node.
 
+The node's quick presets include the hosted AI/ML API server (`https://mcp.aimlapi.com/mcp`), sent `Authorization: Bearer ${AIMLAPI_API_KEY}`. Its model search and account checks are free; chat, generation, embeddings and tool runs are billed to the AI/ML API account behind the key.
+
 ## Slack (Socket Mode)
 
 A `trigger` with `triggerType: slack` connects out over a WebSocket: no public URL, port or proxy. Create a Slack app with Socket Mode, an app-level token (`xapp-…`, scope `connections:write`), the `app_mentions:read` and `im:history` events and, to answer, a bot token (`xoxb-…`, scope `chat:write`).

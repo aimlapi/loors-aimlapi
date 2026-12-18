@@ -19,7 +19,8 @@ export function McpServerSection({ ctx }: { ctx: InspectorCtx }) {
                     className="btn-mini"
                     onClick={() => {
                       updateNodeTitle(node.id, `MCP: ${label}`);
-                      updateNodeConfig(node.id, preset);
+                      // Clear the HTTP fields so a stdio preset never inherits a remote URL.
+                      updateNodeConfig(node.id, { url: "", headersJson: "{}", ...preset });
                     }}
                   >
                     {label}
