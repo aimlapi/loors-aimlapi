@@ -103,6 +103,17 @@ pub fn default_providers() -> Vec<CloudProviderConfig> {
             enabled: false,
         },
         CloudProviderConfig {
+            id: "aimlapi".to_string(),
+            name: "AI/ML API".to_string(),
+            kind: "openai_compat".to_string(),
+            base_url: "https://api.aimlapi.com/v1".to_string(),
+            api_key: String::new(),
+            api_key_is_ref: false,
+            api_key_store: String::new(),
+            models: Vec::new(),
+            enabled: false,
+        },
+        CloudProviderConfig {
             id: "opencode".to_string(),
             name: "OpenCode".to_string(),
             kind: "openai_compat".to_string(),

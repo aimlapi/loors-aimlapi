@@ -8,6 +8,7 @@ import anthropic from "@lobehub/icons-static-svg/icons/anthropic.svg?url";
 import gemini from "@lobehub/icons-static-svg/icons/gemini-color.svg?url";
 import github from "@lobehub/icons-static-svg/icons/github.svg?url";
 import openrouter from "@lobehub/icons-static-svg/icons/openrouter.svg?url";
+import aimlapi from "@lobehub/icons-static-svg/icons/aimlapi.svg?url";
 import opencode from "@lobehub/icons-static-svg/icons/opencode.svg?url";
 import deepseek from "@lobehub/icons-static-svg/icons/deepseek-color.svg?url";
 import qwen from "@lobehub/icons-static-svg/icons/qwen-color.svg?url";
@@ -34,6 +35,7 @@ export const PROVIDER_LOGOS: Record<string, ProviderLogo> = {
   gemini: { src: gemini, mode: "color" },
   github: { src: github, mode: "mono" },
   openrouter: { src: openrouter, mode: "mono" },
+  aimlapi: { src: aimlapi, mode: "mono" },
   opencode: { src: opencode, mode: "mono" },
   deepseek: { src: deepseek, mode: "color" },
   qwen: { src: qwen, mode: "color" },

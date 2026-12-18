@@ -36,7 +36,7 @@ export interface ModelsModalProps {
 
 export const STORED_API_KEY = "__LOORS_SECRET_REDACTED__";
 export const BUILTIN_PROVIDER_IDS = [
-  "openai", "chatgpt", "anthropic", "gemini", "github", "openrouter", "opencode",
+  "openai", "chatgpt", "anthropic", "gemini", "github", "openrouter", "aimlapi", "opencode",
   "deepseek", "qwen", "mistral", "xai", "groq", "moonshot", "zai", "together", "fireworks", "cerebras",
   "lmstudio", "ollama",
 ];
@@ -94,6 +94,14 @@ export const PROVIDER_BRAND: Record<
     descEn: "Unified gateway for 200+ cloud models",
     descEs: "Pasarela unificada para +200 modelos cloud",
     keyUrl: "https://openrouter.ai/keys",
+  },
+  aimlapi: {
+    badge: "AI",
+    color: "var(--info)",
+    bg: "color-mix(in srgb, var(--info) 16%, transparent)",
+    descEn: "One API for chat models from many labs, pay per use",
+    descEs: "Una API para modelos de chat de muchos laboratorios, pago por uso",
+    keyUrl: "https://aimlapi.com/app/keys",
   },
   opencode: {
     badge: "OC",

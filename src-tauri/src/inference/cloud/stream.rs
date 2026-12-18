@@ -163,6 +163,7 @@ pub(super) fn default_provider_env_var(provider_id: &str) -> Option<&'static str
         "gemini" => Some("GEMINI_API_KEY"),
         "github" => Some("GITHUB_TOKEN"),
         "openrouter" => Some("OPENROUTER_API_KEY"),
+        "aimlapi" => Some("AIMLAPI_API_KEY"),
         "deepseek" => Some("DEEPSEEK_API_KEY"),
         "qwen" => Some("DASHSCOPE_API_KEY"),
         "mistral" => Some("MISTRAL_API_KEY"),
@@ -242,6 +243,14 @@ pub(super) async fn bounded_provider_json(
     serde_json::from_slice(&bytes).map_err(|_| "Invalid provider JSON".into())
 }
 
+/// AI/ML API lists every model it serves (image, video, speech...) under
+/// /models and tags each one with the endpoint it answers on; keep only the
+/// models its chat completions endpoint accepts. Other hosts are unchanged.
+pub(super) fn is_listed_chat_model(host: Option<&str>, item: &Value) -> bool {
+    host != Some("api.aimlapi.com")
+        || item.get("type").and_then(Value::as_str) == Some("openai/chat-completions")
+}
+
 pub async fn fetch_provider_models(provider: &CloudProviderConfig) -> Result<Vec<String>, String> {
     if provider.kind == CHATGPT_PLAN_KIND {
         return fetch_plan_models().await;
@@ -314,9 +323,15 @@ pub async fn fetch_provider_models(provider: &CloudProviderConfig) -> Result<Vec
         Vec::new()
     };
 
-    let is_openai_official = parsed_provider_url(base_url)?.host_str() == Some("api.openai.com");
+    let host = parsed_provider_url(base_url)?
+        .host_str()
+        .map(str::to_string);
+    let is_openai_official = host.as_deref() == Some("api.openai.com");
     let mut ids: Vec<String> = Vec::new();
     for item in raw_items {
+        if !is_listed_chat_model(host.as_deref(), item) {
+            continue;
+        }
         let raw_id = item
             .get("id")
             .or_else(|| item.get("name"))

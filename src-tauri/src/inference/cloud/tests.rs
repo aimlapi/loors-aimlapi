@@ -115,3 +115,101 @@ fn saves_and_loads_cloud_providers() {
     );
     let _ = fs::remove_file(&tmp);
 }
+
+#[test]
+fn aimlapi_is_a_disabled_builtin_after_openrouter() {
+    let defaults = default_providers();
+    let at = |id: &str| defaults.iter().position(|p| p.id == id).unwrap();
+    assert_eq!(at("aimlapi"), at("openrouter") + 1);
+    let p = &defaults[at("aimlapi")];
+    assert_eq!(p.name, "AI/ML API");
+    assert_eq!(p.kind, "openai_compat");
+    assert!(!p.enabled);
+    assert!(p.api_key.is_empty() && !p.api_key_is_ref);
+    let url = reqwest::Url::parse(&p.base_url).unwrap();
+    assert_eq!(url.scheme(), "https");
+    assert_eq!(url.host_str(), Some("api.aimlapi.com"));
+    assert_eq!(url.path(), "/v1");
+    assert_eq!(default_provider_env_var("aimlapi"), Some("AIMLAPI_API_KEY"));
+    // Chat only: an image prompt must never be routed to it.
+    let mut on = p.clone();
+    on.enabled = true;
+    on.api_key_is_ref = true;
+    assert!(pick_image_provider(vec![on]).is_none());
+}
+
+#[test]
+fn saved_lists_gain_aimlapi_without_touching_the_configured_provider() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("providers.json");
+    let mut saved = default_providers();
+    saved.retain(|p| p.id != "aimlapi");
+    let router = saved.iter_mut().find(|p| p.id == "openrouter").unwrap();
+    router.enabled = true;
+    router.api_key = "${OPENROUTER_API_KEY}".into();
+    router.models = vec!["org/model".into()];
+    let before = router.clone();
+    std::fs::write(&path, serde_json::to_string(&saved).unwrap()).unwrap();
+    let loaded = load_cloud_providers_from(&path);
+    let at = |id: &str| loaded.iter().position(|p| p.id == id).unwrap();
+    assert_eq!(at("aimlapi"), at("openrouter") + 1);
+    assert!(!loaded[at("aimlapi")].enabled);
+    assert!(loaded[at("openrouter")] == before);
+    assert_eq!(loaded.iter().filter(|p| p.enabled).count(), 1);
+}
+
+#[test]
+fn aimlapi_model_list_keeps_chat_completion_models_only() {
+    let chat = serde_json::json!({"id": "openai/gpt-4o-mini", "type": "openai/chat-completions"});
+    let image = serde_json::json!({"id": "flux/schnell", "type": "openai/image-generations"});
+    let untyped = serde_json::json!({"id": "some-model"});
+    let ours = Some("api.aimlapi.com");
+    assert!(is_listed_chat_model(ours, &chat));
+    assert!(!is_listed_chat_model(ours, &image));
+    assert!(!is_listed_chat_model(ours, &untyped));
+    // Other hosts, including look-alikes, keep their full list.
+    for other in [
+        Some("openrouter.ai"),
+        Some("api.aimlapi.com.example.org"),
+        None,
+    ] {
+        assert!(is_listed_chat_model(other, &image));
+        assert!(is_listed_chat_model(other, &untyped));
+    }
+}
+
+#[tokio::test]
+async fn provider_key_is_not_forwarded_on_redirect() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let foreign = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let foreign_addr = foreign.local_addr().unwrap();
+    let origin = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let origin_addr = origin.local_addr().unwrap();
+    let server = tokio::spawn(async move {
+        let (mut sock, _) = origin.accept().await.unwrap();
+        let mut buf = vec![0u8; 8192];
+        let n = sock.read(&mut buf).await.unwrap();
+        let req = String::from_utf8_lossy(&buf[..n]).to_ascii_lowercase();
+        let reply = format!(
+            "HTTP/1.1 302 Found\r\nLocation: http://{foreign_addr}/v1/models\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+        );
+        sock.write_all(reply.as_bytes()).await.unwrap();
+        req
+    });
+    let mut p = default_providers()
+        .into_iter()
+        .find(|p| p.id == "aimlapi")
+        .unwrap();
+    p.base_url = format!("http://{origin_addr}/v1");
+    p.api_key = "test-key-not-real".into();
+    p.enabled = true;
+    assert!(fetch_provider_models(&p).await.is_err());
+    let first = server.await.unwrap();
+    assert!(first.contains("authorization: bearer test-key-not-real"));
+    let followed =
+        tokio::time::timeout(std::time::Duration::from_millis(300), foreign.accept()).await;
+    assert!(
+        followed.is_err(),
+        "the redirect target must never be contacted"
+    );
+}
